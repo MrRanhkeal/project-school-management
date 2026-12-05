@@ -29,7 +29,7 @@ async function request(method, path, body) {
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
-        throw new ApiError(res.status, json.message || `auth-service ${res.status}`);
+        throw new ApiError(res.status, (json.error && json.error.message) || json.message || `auth-service ${res.status}`);
     }
     return json.data;
 }

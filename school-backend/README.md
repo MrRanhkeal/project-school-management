@@ -423,3 +423,7 @@ Internet → NGINX ─────┼── record × 3
                        ├── payment × 2
                        │
                        └── notification × 2
+
+
+__while update service___ check that
+docker compose up -d --force-recreate //for recreate all service docker while update service component or payment api_token update docker compose up -d --build auth-service

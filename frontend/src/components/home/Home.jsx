@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import useAuth from '../../hooks/useAuth';
 import DashboardStats from '../../features/dashboard/DashboardStats';
 import DashboardCharts from '../../features/dashboard/DashboardCharts';
+import NotificationsPanel from '../../features/notifications/NotificationsPanel';
 import MessageItem from '../../features/messages/MessageItem';
 import Calendar from './Calendar';
 import Temperature from './temperature';
@@ -29,6 +30,10 @@ export default function Home() {
       <Grid container spacing={2}>
         <Grid item xs={12}>
           <DashboardStats />
+        </Grid>
+
+        <Grid item xs={12}>
+          <NotificationsPanel />
         </Grid>
 
         <Grid item xs={12}>

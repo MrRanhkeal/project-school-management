@@ -29,6 +29,9 @@ const User = sequelize.define(
             allowNull: false,
             defaultValue: 'active',
         },
+        // Profile picture as a small data URL (data:image/jpeg;base64,...).
+        // The client resizes to 256x256 before upload, so it stays ~20-60 KB.
+        image: { type: DataTypes.TEXT('medium'), allowNull: true },
         lastLoginAt: { type: DataTypes.DATE, allowNull: true },
     },
     {

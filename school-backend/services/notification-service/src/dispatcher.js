@@ -1,5 +1,6 @@
 'use strict';
 
+const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 const { logger, redis } = require('@school/shared');
 const directory = require('./clients/directory.client');
@@ -89,11 +90,16 @@ async function dispatch(payload) {
         payload = { ...payload, data: { ...payload.data, fullName } };
     }
     const msg = renderMessage(payload);
+    const now = new Date().toISOString();
     const record = {
         ...payload,
+        id: crypto.randomUUID(),
         to: to || payload.to,
         subject: msg.subject,
-        deliveredAt: new Date().toISOString(),
+        // Stored so the app can show the message body, not only the subject.
+        text: msg.text,
+        createdAt: now,
+        deliveredAt: now,
         channel: transport && to ? 'email' : 'log',
     };
 
@@ -123,9 +129,40 @@ async function dispatch(payload) {
     return record;
 }
 
-async function recent(limit = 50) {
-    const items = await redis.getRedis().lrange(RECENT_KEY, 0, limit - 1);
-    return items.map((i) => JSON.parse(i));
+/**
+ * Is this record meant for the signed-in user? Admin and staff see every
+ * record. Everyone else sees records addressed to their email or user id,
+ * plus broadcasts (no recipient at all).
+ */
+function isVisibleTo(record, user) {
+    if (!user) return false;
+    if (user.role === 'admin' || user.role === 'staff') return true;
+    const email = String(user.email || '').toLowerCase();
+    if (record.to && email && String(record.to).toLowerCase() === email) return true;
+    if (record.userId != null && String(record.userId) === String(user.sub)) return true;
+    return !record.to && record.userId == null && record.studentId == null;
+}
+
+async function recent(limit = 50, user = null) {
+    // Read the whole capped list, filter for this user, then cut to `limit`.
+    const items = await redis.getRedis().lrange(RECENT_KEY, 0, RECENT_MAX - 1);
+    const out = [];
+    for (const raw of items) {
+        let record;
+        try {
+            record = JSON.parse(raw);
+        } catch {
+            continue;
+        }
+        if (user && !isVisibleTo(record, user)) continue;
+        // Older records were stored before id/text/createdAt existed.
+        if (!record.createdAt) record.createdAt = record.deliveredAt || null;
+        if (!record.text) record.text = renderMessage(record).text;
+        if (!record.id) record.id = `${record.type || 'n'}-${record.createdAt || out.length}`;
+        out.push(record);
+        if (out.length >= limit) break;
+    }
+    return out;
 }
 
 module.exports = { dispatch, recent };

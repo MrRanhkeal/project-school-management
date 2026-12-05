@@ -10,6 +10,7 @@ const {
     refreshSchema,
     updateUserSchema,
     createUserSchema,
+    updateMyImageSchema,
 } = require('../validators/auth.validator');
 
 const router = Router();
@@ -22,6 +23,7 @@ router.post('/login', authLimiter, validate(loginSchema), ctrl.login);
 router.post('/refresh', validate(refreshSchema), ctrl.refresh);
 router.post('/logout', validate(refreshSchema), ctrl.logout);
 router.get('/me', authenticate, ctrl.me);
+router.put('/me/image', authenticate, validate(updateMyImageSchema), ctrl.updateMyImage);
 router.get('/list', authenticate, authorize('admin'), ctrl.userList);
 router.post('/create', authenticate, authorize('admin'), validate(createUserSchema), ctrl.createUser);
 router.put('/update/:id', authenticate, authorize('admin'), validate(updateUserSchema), ctrl.updateUser);

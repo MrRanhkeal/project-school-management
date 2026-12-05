@@ -10,6 +10,7 @@ export const ENDPOINTS = {
     refresh: '/api/auth/refresh',
     logout: '/api/auth/logout',
     me: '/api/auth/me',
+    myImage: '/api/auth/me/image',
 
     // User CRUD
     list: 'api/auth/list',
@@ -37,6 +38,14 @@ export const ENDPOINTS = {
   },
 
   // Classes
+  departments: {
+    list: '/api/departments',
+    create: '/api/departments',
+    detail: byId('/api/departments'),
+    update: byId('/api/departments'),
+    delete: byId('/api/departments'),
+  },
+
   classes: {
     list: '/api/classes',
     create: '/api/classes',

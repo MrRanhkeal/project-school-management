@@ -8,7 +8,10 @@
   "main": "src/index.js",
   "scripts": {
     "start": "nodemon src/index.js",
-    "dev": "node --watch src/index.js"
+    "dev": "node --watch src/index.js",
+    "db:migrate": "sequelize-cli db:migrate",
+    "db:migrate:undo": "sequelize-cli db:migrate:undo",
+    "db:migrate:status": "sequelize-cli db:migrate:status"
   },
   "dependencies": {
     "@school/shared": "file:../../shared",
@@ -18,9 +21,11 @@
     "jsonwebtoken": "^9.0.2",
     "sequelize": "^6.37.3",
     "uuid": "^9.0.1",
-    "zod": "^3.23.8"
+    "zod": "^3.23.8",
+    "mysql2": "^3.11.0"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "nodemon": "^3.1.14",
+    "sequelize-cli": "^6.6.5"
   }
 }

@@ -34,7 +34,7 @@ async function resolveProfile({ userId, email, fullName, role }) {
     }
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
-        throw new ApiError(res.status, json.message || `academic-service ${res.status}`);
+        throw new ApiError(res.status, (json.error && json.error.message) || json.message || `academic-service ${res.status}`);
     }
     return json.data;
 }

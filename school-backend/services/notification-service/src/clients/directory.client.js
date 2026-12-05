@@ -24,7 +24,7 @@ async function get(baseUrl, path) {
         signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json.message || `HTTP ${res.status}`);
+    if (!res.ok) throw new Error((json.error && json.error.message) || json.message || `HTTP ${res.status}`);
     return json.data;
 }
 

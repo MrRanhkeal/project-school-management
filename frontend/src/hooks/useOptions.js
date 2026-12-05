@@ -12,11 +12,13 @@ import api, { unwrap } from '../services/api';
 export const optionLabel = (options, value, fallback = '—') =>
   options.find((o) => o.value === value)?.label ?? (value || fallback);
 
-export default function useOptions(url, getLabel, params = { page: 1, limit: 100 }) {
+export default function useOptions(url, getLabel, params = { page: 1, limit: 100 }, getValue = (r) => r.id) {
   const [options, setOptions] = useState([]);
   // Keep the latest mappers without retriggering the fetch.
   const getLabelRef = useRef(getLabel);
   getLabelRef.current = getLabel;
+  const getValueRef = useRef(getValue);
+  getValueRef.current = getValue;
   const paramsRef = useRef(params);
   paramsRef.current = params;
 
@@ -33,7 +35,7 @@ export default function useOptions(url, getLabel, params = { page: 1, limit: 100
       .then((res) => {
         if (!alive) return;
         const items = unwrap(res) || [];
-        setOptions(items.map((r) => ({ value: r.id, label: getLabelRef.current(r) })));
+        setOptions(items.map((r) => ({ value: getValueRef.current(r), label: getLabelRef.current(r) })));
       })
       .catch(() => {
         // Options stay empty; the form field still accepts no selection.

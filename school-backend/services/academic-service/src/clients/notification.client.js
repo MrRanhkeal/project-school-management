@@ -38,7 +38,7 @@ async function notify(events) {
         });
         if (!res.ok) {
             const json = await res.json().catch(() => ({}));
-            throw new Error(json.message || `notification-service ${res.status}`);
+            throw new Error((json.error && json.error.message) || json.message || `notification-service ${res.status}`);
         }
     } catch (err) {
         logger.warn('Notification dispatch skipped (notification-service unreachable)', {

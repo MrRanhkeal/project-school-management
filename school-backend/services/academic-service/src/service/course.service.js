@@ -3,6 +3,7 @@
 const { Op } = require('sequelize');
 const { ApiError, redis } = require('@school/shared');
 const { Course, Teacher, SchoolClass } = require('../models');
+const { createWithCode } = require('../utils/codeGenerator');
 
 const courseIncludes = [
     {
@@ -96,16 +97,21 @@ async function assertRelationsExist({ teacherId, classId }) {
 }
 
 async function create(data) {
-    const exists = await Course.findOne({ where: { code: data.code } });
-    if (exists) throw ApiError.conflict('Course code already exists');
+    if (data.code) {
+        const exists = await Course.findOne({ where: { code: data.code } });
+        if (exists) throw ApiError.conflict('Course code already exists');
+    }
     await assertRelationsExist(data);
-    const c = await Course.create(data);
+    // code is generated (C-1001, C-1002, ...) when not supplied.
+    const c = await createWithCode(Course, 'code', 'C', data, (d) => Course.create(d));
     return c.toJSON();
 }
 
 async function update(id, data) {
     const c = await Course.findByPk(id);
     if (!c) throw ApiError.notFound('Course not found');
+    // The code is assigned once at creation and never changes.
+    delete data.code;
     await assertRelationsExist(data);
     await c.update(data);
     return c.toJSON();

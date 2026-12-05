@@ -4,11 +4,15 @@ require('dotenv').config({ path: require('path').resolve(__dirname, '../.env') }
 const { config, logger, server, db, redis } = require('@school/shared');
 const sequelize = require("./config/database");
 const app = require('./app');
+const { runMigrations } = require('./config/migrate');
 
 process.env.PORT = process.env.PORT || 5002
 
 async function bootstrap(params) {
   await db.connectWithRetry(sequelize);
+
+  // Bring the schema up to date (creates new tables such as `departments`).
+  await runMigrations(sequelize);
 
   // Schema is owned by migrations (`npm run db:migrate`), NOT by sync().
   // sync() only ever CREATEs missing tables — it will not add a column or

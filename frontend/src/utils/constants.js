@@ -13,6 +13,7 @@ export const GENDERS = ['male', 'female', 'other'];
 export const STUDENT_STATUSES = ['enrolled', 'graduated', 'withdrawn', 'suspended'];
 export const TEACHER_STATUSES = ['active', 'on_leave', 'retired'];
 export const CLASS_STATUSES = ['active', 'archived'];
+export const DEPARTMENT_STATUSES = ['active', 'inactive'];
 export const COURSE_STATUSES = ['open', 'closed', 'archived'];
 export const ATTENDANCE_STATUSES = ['present', 'absent', 'late', 'excused'];
 export const ENROLLMENT_STATUSES = ['pending', 'active', 'completed', 'dropped'];

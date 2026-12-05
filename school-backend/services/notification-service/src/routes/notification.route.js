@@ -41,7 +41,7 @@ router.get(
     '/recent',
     asyncHandler(async (req, res) => {
         const limit = Math.min(200, parseInt(req.query.limit, 10) || 50);
-        ok(res, await recent(limit));
+        ok(res, await recent(limit, req.user));
     })
 );
 

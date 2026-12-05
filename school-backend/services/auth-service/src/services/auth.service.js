@@ -49,6 +49,9 @@ function publicUser(user) {
         fullName: user.fullName,
         role: user.role,
         status: user.status,
+        image: user.image || null,
+        lastLoginAt: user.lastLoginAt || null,
+        createdAt: user.createdAt || null,
     };
 }
 
@@ -174,7 +177,7 @@ async function userList(query = {}) {
     };
 }
 
-async function updateUser(userId, { email, password, fullName, role, status }) {
+async function updateUser(userId, { email, password, fullName, role, status, image }) {
     const user = await User.findByPk(userId);
 
     if (!user) {
@@ -205,6 +208,11 @@ async function updateUser(userId, { email, password, fullName, role, status }) {
 
     if (status !== undefined) {
         user.status = status;
+    }
+
+    // null removes the picture; undefined leaves it untouched.
+    if (image !== undefined) {
+        user.image = image;
     }
 
     // Only hash password when a new password is provided
@@ -239,7 +247,7 @@ async function deleteUser(userId) {
     };
 }
 
-async function createUser({ email, password, fullName, role, status }) {
+async function createUser({ email, password, fullName, role, status, image }) {
     email = email.toLowerCase().trim();
     const existing = await User.findOne({ where: { email } });
     if (existing) {
@@ -251,7 +259,8 @@ async function createUser({ email, password, fullName, role, status }) {
         passwordHash,
         fullName,
         role,
-        status: status || 'active'
+        status: status || 'active',
+        image: image || null,
     });
 
     // Bind the domain profile for students/teachers
@@ -278,4 +287,25 @@ async function createUser({ email, password, fullName, role, status }) {
     return { ...publicUser(user), profile };
 }
 
-module.exports = { register, login, refresh, logout, me, userList, updateUser, deleteUser, createUser };
+// Signed-in user changes (or removes, with null) their own picture.
+async function updateMyImage(userId, image) {
+    const user = await User.findByPk(userId);
+    if (!user) throw ApiError.notFound('User not found');
+    user.image = image ?? null;
+    await user.save();
+    logger.info('User image updated', { userId: String(user.id) });
+    return publicUser(user);
+}
+
+module.exports = {
+    register,
+    login,
+    refresh,
+    logout,
+    me,
+    userList,
+    updateUser,
+    deleteUser,
+    createUser,
+    updateMyImage,
+};

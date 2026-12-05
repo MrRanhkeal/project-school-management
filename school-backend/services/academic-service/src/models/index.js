@@ -6,6 +6,7 @@ const SchoolClass = require('./classe.model');
 const Student = require('./student.model');
 const Course = require('./course.model');
 const Enrollment = require('./enrollment.model');
+const Department = require('./department.model');
 
 // ---------------------------------------------------------------------------
 // Associations (all FKs stay inside academic_db; userId refs to auth_db are
@@ -97,4 +98,15 @@ Enrollment.belongsTo(SchoolClass, {
     foreignKey: 'classId',
 });
 
-module.exports = { sequelize, Teacher, SchoolClass, Student, Course, Enrollment };
+// A teacher can head many departments (departments.head_teacher_id).
+Teacher.hasMany(Department, {
+    as: 'headedDepartments',
+    foreignKey: 'headTeacherId',
+    onDelete: 'SET NULL',
+});
+Department.belongsTo(Teacher, {
+    as: 'headTeacher',
+    foreignKey: 'headTeacherId',
+});
+
+module.exports = { sequelize, Teacher, SchoolClass, Student, Course, Enrollment, Department };

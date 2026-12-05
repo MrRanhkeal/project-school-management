@@ -101,7 +101,7 @@ export default function Student() {
           { name: 'status', label: 'Status', options: STUDENT_STATUSES },
         ]}
         formFields={[
-          { name: 'studentCode', label: 'Student code', required: true, half: true },
+          { name: 'studentCode', label: 'Student code', readOnly: true, half: true },
           { name: 'enrollmentYear', label: 'Enrollment year', type: 'number', required: true, half: true, validate: isNumber() },
           { name: 'firstName', label: 'First name', required: true, half: true },
           { name: 'lastName', label: 'Last name', required: true, half: true },

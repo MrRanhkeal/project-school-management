@@ -23,7 +23,7 @@ import Modal from '../common/Modal';
  * POST /api/enrollments/join, where the API takes studentId from the access
  * token — a student can only ever join themselves.
  */
-export default function BulkEnrollDialog({ open, onClose, course }) {
+export default function BulkEnrollDialog({ open, onClose, course, onJoined }) {
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const { user } = useAuth();
@@ -79,6 +79,8 @@ export default function BulkEnrollDialog({ open, onClose, course }) {
         );
         dispatch(showSnackbar(t('enrollment.joined', 'You joined this course')));
         onClose?.();
+        // Lets the Courses page ask "pay now or later?".
+        onJoined?.({ course, academicYear, term });
       } catch (err) {
         dispatch(showSnackbar({ message: getApiError(err), severity: 'error' }));
       } finally {

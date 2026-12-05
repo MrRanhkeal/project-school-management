@@ -113,3 +113,14 @@ exports.createUser = asyncHandler(async (req, res) => {
         throw err;
     }
 });
+
+exports.updateMyImage = asyncHandler(async (req, res) => {
+    try {
+        const user = await authService.updateMyImage(req.user.sub, req.body.image);
+        ok(res, user);
+    }
+    catch (err) {
+        await logErr('auth.updateMyImage', err, req);
+        throw err;
+    }
+});

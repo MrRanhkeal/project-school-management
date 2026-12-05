@@ -2,7 +2,8 @@
 
 const { Op } = require('sequelize');
 const { logger } = require('@school/shared');
-const { Student, Teacher, Course, SchoolClass, Enrollment } = require('../models');
+const { Student, Teacher, Course, SchoolClass, Enrollment, Department } = require('../models');
+const { createWithCode } = require('../utils/codeGenerator');
 
 /**
  * Called by auth-service after /api/auth/register: creates the matching
@@ -21,13 +22,6 @@ function splitName(fullName) {
     return { firstName, lastName };
 }
 
-// e.g. S-0007 from userId 7; falls back to a suffixed code on collision
-async function uniqueCode(model, field, prefix, userId) {
-    const base = `${prefix}-${String(userId).padStart(4, '0')}`;
-    const exists = await model.findOne({ where: { [field]: base } });
-    return exists ? `${base}-${Math.floor(100 + Math.random() * 900)}` : base;
-}
-
 async function resolveStudentProfile({ userId, email, fullName }) {
     const linked = await Student.findOne({ where: { userId } });
     if (linked) return { ...linked.toJSON(), created: false };
@@ -40,16 +34,15 @@ async function resolveStudentProfile({ userId, email, fullName }) {
         }
     }
 
-    const studentCode = await uniqueCode(Student, 'studentCode', 'S', userId);
-    const student = await Student.create({
+    // Same S-1001, S-1002, ... sequence as students created by staff.
+    const student = await createWithCode(Student, 'studentCode', 'S', {
         userId,
         email,
-        studentCode,
         ...splitName(fullName),
         // Placeholders — staff completes these from the students screen.
         level: 'primary',
         enrollmentYear: new Date().getFullYear(),
-    });
+    }, (d) => Student.create(d));
     logger.info('Student profile created from registration', {
         studentId: String(student.id),
         userId: String(userId),
@@ -69,13 +62,12 @@ async function resolveTeacherProfile({ userId, email, fullName }) {
         }
     }
 
-    const teacherCode = await uniqueCode(Teacher, 'teacherCode', 'T', userId);
-    const teacher = await Teacher.create({
+    // Same T-1001, T-1002, ... sequence as teachers created by staff.
+    const teacher = await createWithCode(Teacher, 'teacherCode', 'T', {
         userId,
         email,
-        teacherCode,
         ...splitName(fullName),
-    });
+    }, (d) => Teacher.create(d));
     logger.info('Teacher profile created from registration', {
         teacherId: String(teacher.id),
         userId: String(userId),
@@ -113,6 +105,15 @@ async function getCoursesByIds(ids) {
     return Course.findAll({
         where: { id: { [Op.in]: ids } },
         attributes: ['id', 'code', 'title', 'level', 'teacherId', 'classId', 'status'],
+        raw: true,
+    });
+}
+
+// auth-service: users.department_id -> departments (verify on write, join on read).
+async function getDepartmentsByIds(ids) {
+    return Department.findAll({
+        where: { id: { [Op.in]: ids } },
+        attributes: ['id', 'code', 'name', 'status'],
         raw: true,
     });
 }
@@ -207,6 +208,7 @@ module.exports = {
     getStudentsByIds,
     getCoursesByIds,
     getClassesByIds,
+    getDepartmentsByIds,
     getEnrollmentsByIds,
     getEnrollmentsByStudentIds,
     verifyEnrollment,

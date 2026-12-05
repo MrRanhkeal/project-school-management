@@ -26,13 +26,24 @@ const uiSlice = createSlice({
 
 const notificationsSlice = createSlice({
   name: 'notifications',
-  initialState: { items: [] },
+  // lastSeenAt: when the user last read their notifications (per user, kept
+  // in localStorage); anything newer counts as unread.
+  initialState: { items: [], loading: false, loaded: false, lastSeenAt: null },
   reducers: {
     setNotifications(state, action) {
       state.items = action.payload || [];
+      state.loading = false;
+      state.loaded = true;
+    },
+    setNotificationsLoading(state, action) {
+      state.loading = action.payload;
+    },
+    setLastSeenAt(state, action) {
+      state.lastSeenAt = action.payload || null;
     },
     clearNotifications(state) {
       state.items = [];
+      state.loaded = false;
     },
   },
 });

@@ -42,6 +42,8 @@ router.post('/refs/verify', validate(verifyRefsSchema), ctrl.verifyRefs);
 router.get('/students', ctrl.studentsByIds);
 router.get('/courses', ctrl.coursesByIds);
 router.get('/classes', ctrl.classesByIds);
+// auth-service binding: users.department_id -> departments
+router.get('/departments', ctrl.departmentsByIds);
 
 // Enrollment bindings: record-service checks a student is really enrolled in
 // a course before writing a grade, and joins the enrollment list on reads.

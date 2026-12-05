@@ -30,7 +30,7 @@ async function request(method, path) {
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
-        throw new ApiError(res.status, json.message || `payment-service ${res.status}`);
+        throw new ApiError(res.status, (json.error && json.error.message) || json.message || `payment-service ${res.status}`);
     }
     return json.data;
 }

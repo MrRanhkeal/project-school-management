@@ -4,6 +4,7 @@ const { Op } = require('sequelize');
 const { ApiError, redis } = require('@school/shared');
 const { Teacher, SchoolClass, Course } = require('../models');
 const authClient = require('../clients/auth.client');
+const { createWithCode } = require('../utils/codeGenerator');
 
 /**
  * Ensure the teacher has an auth_db user and return its id.
@@ -81,8 +82,10 @@ async function list(query) {
 }
 
 async function create(data) {
-    const exists = await Teacher.findOne({ where: { teacherCode: data.teacherCode } });
-    if (exists) throw ApiError.conflict('teacherCode already exists');
+    if (data.teacherCode) {
+        const exists = await Teacher.findOne({ where: { teacherCode: data.teacherCode } });
+        if (exists) throw ApiError.conflict('teacherCode already exists');
+    }
 
     // Bind to auth_db: find-or-create the user account and store its id.
     // The password (if given) only sets the auth account's password — it is
@@ -94,7 +97,8 @@ async function create(data) {
     }
     delete data.password;
 
-    const t = await Teacher.create(data);
+    // teacherCode is generated (T-1001, T-1002, ...) when not supplied.
+    const t = await createWithCode(Teacher, 'teacherCode', 'T', data, (d) => Teacher.create(d));
     const json = t.toJSON();
     // tempPassword is only present when a brand-new account was created.
     if (authUser) json.user = authUser;
@@ -104,6 +108,8 @@ async function create(data) {
 async function update(id, data) {
     const t = await Teacher.findByPk(id);
     if (!t) throw ApiError.notFound('Teacher not found');
+    // The code is assigned once at creation and never changes.
+    delete data.teacherCode;
 
     // Backfill the auth_db link for rows created before the binding existed.
     let authUser = null;

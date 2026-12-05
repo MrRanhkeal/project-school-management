@@ -6,6 +6,7 @@ const { Student, SchoolClass, Teacher } = require('../models');
 const authClient = require('../clients/auth.client');
 const paymentClient = require('../clients/payment.client');
 const notificationClient = require('../clients/notification.client');
+const { createWithCode } = require('../utils/codeGenerator');
 
 /**
  * Ensure the student has an auth_db user and return its id.
@@ -230,8 +231,10 @@ async function assertClassExists(classId) {
 }
 
 async function create(data) {
-    const existing = await Student.findOne({ where: { studentCode: data.studentCode } });
-    if (existing) throw ApiError.conflict('studentCode already exists');
+    if (data.studentCode) {
+        const existing = await Student.findOne({ where: { studentCode: data.studentCode } });
+        if (existing) throw ApiError.conflict('studentCode already exists');
+    }
     await assertClassExists(data.classId);
 
     // Bind to auth_db: find-or-create the user account and store its id.
@@ -242,7 +245,8 @@ async function create(data) {
     }
     delete data.password;
 
-    const student = await Student.create(data);
+    // studentCode is generated (S-1001, S-1002, ...) when not supplied.
+    const student = await createWithCode(Student, 'studentCode', 'S', data, (d) => Student.create(d));
     const json = student.toJSON();
     // tempPassword is only present when a brand-new account was created.
     if (authUser) json.user = authUser;
@@ -266,6 +270,8 @@ async function update(id, data) {
     const student = await Student.findByPk(id);
     if (!student) throw ApiError.notFound('Student not found');
     await assertClassExists(data.classId);
+    // The code is assigned once at creation and never changes.
+    delete data.studentCode;
 
     // Backfill the auth_db link for rows created before the binding existed.
     let authUser = null;

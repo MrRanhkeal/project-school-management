@@ -45,6 +45,12 @@ exports.coursesByIds = asyncHandler(async (req, res) => {
     }
 });
 
+// GET /api/academic/internal/departments?ids=1,2,3  (auth-service users.department_id)
+exports.departmentsByIds = asyncHandler(async (req, res) => {
+    const ids = parseIds(req.query.ids);
+    ok(res, ids.length ? await internalService.getDepartmentsByIds(ids) : []);
+});
+
 // GET /api/academic/internal/classes?ids=1,2,3
 exports.classesByIds = asyncHandler(async (req, res) => {
     try{

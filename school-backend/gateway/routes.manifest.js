@@ -64,6 +64,7 @@ module.exports = {
         '/api/classes',
         '/api/courses',
         '/api/enrollments',
+        '/api/departments',
       ],
     },
 

@@ -90,8 +90,9 @@ export function AuthProvider({ children }) {
       login,
       register,
       logout,
+      setUser: persistUser,
     }),
-    [user, loading, login, register, logout]
+    [user, loading, login, register, logout, persistUser]
   );
 
   // createElement (not JSX) so this file can keep its .js extension.

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Box,
   Typography,
@@ -20,10 +20,12 @@ import { useSearchParams } from 'react-router-dom';
 import DataTable from '../../components/common/DataTable';
 import Modal from '../../components/common/Modal';
 import useFetch from '../../hooks/useFetch';
+import useAuth from '../../hooks/useAuth';
 import useOptions, { optionLabel } from '../../hooks/useOptions';
 import api, { unwrap } from '../../services/api';
 import { ENDPOINTS } from '../../services/endpoints';
 import { formatDateTime, fullName, getApiError } from '../../utils/helpers';
+import { ROLES } from '../../utils/constants';
 
 const STATUS_COLORS = { completed: 'success', pending: 'warning', expired: 'error' };
 const POLL_MS = 4000;
@@ -35,24 +37,56 @@ export default function Payment() {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
 
+  const { user } = useAuth();
+  const isStudent = user?.role === ROLES.STUDENT;
+  const userName = user?.fullName || user?.name || '';
+
   // Every payment belongs to a student (payments.studentId -> students.id).
+  // Keep the raw rows too so a signed-in student can be matched to their
+  // own student record (students.userId -> users.id).
+  const [studentRows, setStudentRows] = useState([]);
   const studentOptions = useOptions(
     ENDPOINTS.students.list,
     (s) => `${s.studentCode} — ${fullName(s)}`
   );
+  useEffect(() => {
+    if (!isStudent) return undefined;
+    let alive = true;
+    api
+      .get(ENDPOINTS.students.list, { params: { page: 1, limit: 100 } })
+      .then((res) => alive && setStudentRows(unwrap(res) || []))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [isStudent]);
+
+  // The student record that belongs to the signed-in user (role: student).
+  const selfStudent = useMemo(() => {
+    if (!isStudent || !user) return null;
+    const byUser = studentRows.find((s) => s.userId != null && String(s.userId) === String(user.id));
+    if (byUser) return byUser;
+    const name = userName.trim().toLowerCase();
+    return name ? studentRows.find((s) => fullName(s).trim().toLowerCase() === name) || null : null;
+  }, [isStudent, user, userName, studentRows]);
+  const selfStudentId = selfStudent ? String(selfStudent.id) : '';
 
   // ?studentId=… filters the list to one student's payments; the Students
   // page links here with it set.
   const [searchParams, setSearchParams] = useSearchParams();
-  const studentFilter = searchParams.get('studentId') || '';
+  // A student only ever sees their own payments.
+  const studentFilter = isStudent ? selfStudentId : searchParams.get('studentId') || '';
   const setStudentFilter = (value) => {
     setPage(1);
     setSearchParams(value ? { studentId: value } : {}, { replace: true });
   };
 
-  const { data, meta, loading, error, refetch } = useFetch(ENDPOINTS.payments.list, {
+  const { data: rawData, meta, loading, error, refetch } = useFetch(ENDPOINTS.payments.list, {
     params: { page, limit, studentId: studentFilter || undefined },
   });
+  // Until the student's own record is resolved, show nothing rather than
+  // everyone's payments.
+  const data = isStudent && !selfStudentId ? [] : rawData;
 
   // Create-payment form
   const [formOpen, setFormOpen] = useState(false);
@@ -66,7 +100,7 @@ export default function Payment() {
   const [now, setNow] = useState(Date.now());
 
   const openForm = () => {
-    setForm(EMPTY_FORM);
+    setForm({ ...EMPTY_FORM, studentId: isStudent ? selfStudentId : '' });
     setFormError('');
     setFormOpen(true);
   };
@@ -74,7 +108,11 @@ export default function Payment() {
   const handleCreate = async () => {
     const amount = Number(form.amount);
     if (!form.studentId) {
-      setFormError('Select the student this payment is for');
+      setFormError(
+        isStudent
+          ? 'Your account is not linked to a student record — please contact the school office'
+          : 'Select the student this payment is for'
+      );
       return;
     }
     if (!amount || amount <= 0) {
@@ -159,21 +197,31 @@ export default function Payment() {
         </Alert>
       )}
 
-      <TextField
-        label="Student"
-        select
-        size="small"
-        sx={{ mb: 2, minWidth: 260 }}
-        value={studentFilter}
-        onChange={(e) => setStudentFilter(e.target.value)}
-      >
-        <MenuItem value="">All students</MenuItem>
-        {studentOptions.map((o) => (
-          <MenuItem key={o.value} value={String(o.value)}>
-            {o.label}
-          </MenuItem>
-        ))}
-      </TextField>
+      {isStudent ? (
+        <TextField
+          label="Student"
+          size="small"
+          sx={{ mb: 2, minWidth: 260 }}
+          value={selfStudent ? `${selfStudent.studentCode} — ${fullName(selfStudent)}` : userName}
+          InputProps={{ readOnly: true }}
+        />
+      ) : (
+        <TextField
+          label="Student"
+          select
+          size="small"
+          sx={{ mb: 2, minWidth: 260 }}
+          value={studentFilter}
+          onChange={(e) => setStudentFilter(e.target.value)}
+        >
+          <MenuItem value="">All students</MenuItem>
+          {studentOptions.map((o) => (
+            <MenuItem key={o.value} value={String(o.value)}>
+              {o.label}
+            </MenuItem>
+          ))}
+        </TextField>
+      )}
 
       <DataTable
         columns={[
@@ -253,22 +301,33 @@ export default function Payment() {
       >
         <Stack spacing={2} sx={{ mt: 1 }}>
           {formError && <Alert severity="error">{formError}</Alert>}
-          <TextField
-            label="Student"
-            select
-            required
-            fullWidth
-            autoFocus
-            value={form.studentId}
-            onChange={(e) => setForm((f) => ({ ...f, studentId: e.target.value }))}
-            helperText="The student this payment belongs to (e.g. course registration fee)"
-          >
-            {studentOptions.map((o) => (
-              <MenuItem key={o.value} value={String(o.value)}>
-                {o.label}
-              </MenuItem>
-            ))}
-          </TextField>
+          {isStudent ? (
+            <TextField
+              label="Student"
+              required
+              fullWidth
+              value={selfStudent ? `${selfStudent.studentCode} — ${fullName(selfStudent)}` : userName}
+              InputProps={{ readOnly: true }}
+              helperText="You are paying for yourself"
+            />
+          ) : (
+            <TextField
+              label="Student"
+              select
+              required
+              fullWidth
+              autoFocus
+              value={form.studentId}
+              onChange={(e) => setForm((f) => ({ ...f, studentId: e.target.value }))}
+              helperText="The student this payment belongs to (e.g. course registration fee)"
+            >
+              {studentOptions.map((o) => (
+                <MenuItem key={o.value} value={String(o.value)}>
+                  {o.label}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
           <Stack direction="row" spacing={2}>
             <TextField
               label="Amount"
@@ -306,7 +365,7 @@ export default function Payment() {
         title="Scan with Bakong"
         actions={
           <>
-            {active?.status === 'pending' && (
+            {active?.status === 'pending' && !isStudent && (
               <Button color="warning" onClick={handleForceComplete}>
                 Force complete (test)
               </Button>

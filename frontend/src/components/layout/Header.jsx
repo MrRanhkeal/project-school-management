@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -28,7 +28,9 @@ import LanguageIcon from '@mui/icons-material/Language';
 import PersonIcon from '@mui/icons-material/PersonOutline';
 import LogoutIcon from '@mui/icons-material/Logout';
 import SchoolIcon from '@mui/icons-material/School';
-import { toggleSidebar, fetchNotifications } from '../../redux/actions';
+import { toggleSidebar } from '../../redux/actions';
+import useNotifications from '../../hooks/useNotifications';
+import DoneAllIcon from '@mui/icons-material/DoneAll';
 import { useThemeMode } from '../../context/ThemeContext';
 import useAuth from '../../hooks/useAuth';
 import { getInitials } from '../../utils/helpers';
@@ -42,7 +44,14 @@ export default function Header() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { mode, toggleMode } = useThemeMode();
-  const notifications = useSelector((s) => s.notifications.items);
+  // The header polls for the whole app; the dashboard panel reads the same store.
+  const {
+    items: notifications,
+    lastSeenAt,
+    unreadCount,
+    refresh: refreshNotifications,
+    markAllRead,
+  } = useNotifications({ poll: 60000 });
 
   const [profileAnchor, setProfileAnchor] = useState(null);
   const [langAnchor, setLangAnchor] = useState(null);
@@ -56,7 +65,13 @@ export default function Header() {
 
   const openNotifications = (e) => {
     setNotifAnchor(e.currentTarget);
-    dispatch(fetchNotifications(10));
+    refreshNotifications();
+  };
+
+  // Closing the list counts as having read it.
+  const closeNotifications = () => {
+    setNotifAnchor(null);
+    if (unreadCount) markAllRead();
   };
 
   const handleLogout = async () => {
@@ -125,7 +140,7 @@ export default function Header() {
         {/* Notifications */}
         <Tooltip title={t('dashboard.notifications')}>
           <IconButton color="inherit" onClick={openNotifications}>
-            <Badge badgeContent={notifications.length} color="error" max={9}>
+            <Badge badgeContent={unreadCount} color="error" max={9}>
               <NotificationsIcon />
             </Badge>
           </IconButton>
@@ -133,14 +148,39 @@ export default function Header() {
         <Menu
           anchorEl={notifAnchor}
           open={Boolean(notifAnchor)}
-          onClose={() => setNotifAnchor(null)}
-          slotProps={{ paper: { sx: { width: 340, maxHeight: 420 } } }}
+          onClose={closeNotifications}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+          slotProps={{ paper: { sx: { width: 380, maxHeight: 480 } } }}
+          MenuListProps={{ disablePadding: true }}
         >
-          <Typography variant="subtitle2" sx={{ px: 2, py: 1 }}>
-            {t('dashboard.notifications')}
-          </Typography>
+          <Box sx={{ px: 2, py: 1.25, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>
+              {t('dashboard.notifications')}
+            </Typography>
+            {unreadCount > 0 && (
+              <Box
+                component="button"
+                type="button"
+                onClick={markAllRead}
+                sx={{
+                  border: 0,
+                  background: 'none',
+                  cursor: 'pointer',
+                  color: 'primary.main',
+                  fontSize: 12,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 0.5,
+                }}
+              >
+                <DoneAllIcon sx={{ fontSize: 16 }} />
+                {t('notifications.markAllRead', 'Mark all as read')}
+              </Box>
+            )}
+          </Box>
           <Divider />
-          <List dense disablePadding>
+          <List dense disablePadding sx={{ maxHeight: 360, overflowY: 'auto' }}>
             {notifications.length === 0 && (
               <ListItem>
                 <ListItemText
@@ -149,16 +189,31 @@ export default function Header() {
                 />
               </ListItem>
             )}
-            {notifications.map((n, i) => (
-              <NotificationItem key={n.id || i} notification={n} />
+            {notifications.slice(0, 15).map((n, i) => (
+              <NotificationItem key={n.id || i} notification={n} lastSeenAt={lastSeenAt} dense />
             ))}
           </List>
+          <Divider />
+          <Box sx={{ p: 1, textAlign: 'center' }}>
+            <Box
+              component="button"
+              type="button"
+              onClick={() => {
+                closeNotifications();
+                navigate('/');
+                setTimeout(() => document.getElementById('notifications')?.scrollIntoView({ behavior: 'smooth' }), 150);
+              }}
+              sx={{ border: 0, background: 'none', cursor: 'pointer', color: 'primary.main', fontSize: 13, py: 0.5 }}
+            >
+              {t('notifications.viewAll', 'View all on dashboard')}
+            </Box>
+          </Box>
         </Menu>
 
         {/* Profile */}
         <Tooltip title={user?.fullName || ''}>
           <IconButton onClick={(e) => setProfileAnchor(e.currentTarget)} sx={{ p: 0.5 }}>
-            <Avatar sx={{ width: 34, height: 34, bgcolor: 'secondary.main', fontSize: 14 }}>
+            <Avatar src={user?.image || undefined} sx={{ width: 34, height: 34, bgcolor: 'secondary.main', fontSize: 14 }}>
               {getInitials(user?.fullName || 'U')}
             </Avatar>
           </IconButton>

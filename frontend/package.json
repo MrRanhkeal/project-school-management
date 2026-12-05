@@ -17,6 +17,7 @@
     "@react-google-maps/api": "^2.20.8",
     "@reduxjs/toolkit": "^2.5.0",
     "axios": "^1.7.9",
+    "bakong-khqr": "^1.0.20",
     "country-flag-icons": "^1.6.20",
     "dayjs": "^1.11.13",
     "i18next": "^24.2.0",

@@ -1,0 +1,87 @@
+x-service: &service
+  restart: unless-stopped
+  env_file: .env
+  depends_on:
+    mongo: { condition: service_healthy }
+    redis: { condition: service_healthy }
+  networks: [backend]
+
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./gateway/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./gateway/nginx/conf.d:/etc/nginx/conf.d:ro
+    depends_on: [web, auth-svc]
+    networks: [frontend, backend]
+    restart: unless-stopped
+
+  web:
+    build: ./web
+    env_file: .env
+    networks: [frontend, backend]
+    restart: unless-stopped
+
+  auth-svc:
+    <<: *service
+    build: { context: ., dockerfile: services/auth-svc/Dockerfile }
+    environment: { PORT: 4001, MONGO_DB: auth_db }
+
+  student-svc:
+    <<: *service
+    build: { context: ., dockerfile: services/student-svc/Dockerfile }
+    environment: { PORT: 4002, MONGO_DB: student_db }
+
+  academic-svc:
+    <<: *service
+    build: { context: ., dockerfile: services/academic-svc/Dockerfile }
+    environment: { PORT: 4003, MONGO_DB: academic_db }
+
+  attendance-svc:
+    <<: *service
+    build: { context: ., dockerfile: services/attendance-svc/Dockerfile }
+    environment: { PORT: 4004, MONGO_DB: attendance_db }
+
+  grades-svc:
+    <<: *service
+    build: { context: ., dockerfile: services/grades-svc/Dockerfile }
+    environment: { PORT: 4005, MONGO_DB: grades_db }
+
+  fees-svc:
+    <<: *service
+    build: { context: ., dockerfile: services/fees-svc/Dockerfile }
+    environment: { PORT: 4006, MONGO_DB: fees_db }
+
+  mongo:
+    image: mongo:7
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASS}
+    volumes:
+      - mongo_data:/data/db
+      - ./infra/mongo/init-mongo.js:/docker-entrypoint-initdb.d/init.js:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      retries: 5
+    networks: [backend]
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy volatile-lru --requirepass ${REDIS_PASS}
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASS}", "ping"]
+      interval: 10s
+    networks: [backend]
+    restart: unless-stopped
+
+networks:
+  frontend:
+  backend:
+
+volumes:
+  mongo_data:
+  redis_data:
