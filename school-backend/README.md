@@ -425,5 +425,9 @@ Internet → NGINX ─────┼── record × 3
                        └── notification × 2
 
 
-__while update service___ check that
+## __while update service___ check that
 docker compose up -d --force-recreate //for recreate all service docker while update service component or payment api_token update docker compose up -d --build auth-service
+
+
+## ___git___
+git push -u origin main --force
