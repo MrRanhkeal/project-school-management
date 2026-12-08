@@ -5,16 +5,10 @@ import useAuth from '../../hooks/useAuth';
 import DashboardStats from '../../features/dashboard/DashboardStats';
 import DashboardCharts from '../../features/dashboard/DashboardCharts';
 import NotificationsPanel from '../../features/notifications/NotificationsPanel';
-import MessageItem from '../../features/messages/MessageItem';
+import RecentMessages from '../../features/messages/RecentMessages';
 import Calendar from './Calendar';
 import Temperature from './temperature';
 import Maps from './maps';
-
-const SAMPLE_MESSAGES = [
-  { from: 'Principal', text: 'Staff meeting moved to Friday 2pm.', time: '09:12' },
-  { from: 'Sok Dara', text: 'Grade reports for 10A are ready for review.', time: '10:40' },
-  { from: 'You', text: 'Thanks, I will check them today.', time: '10:45', mine: true },
-];
 
 /** Dashboard landing page. */
 export default function Home() {
@@ -50,14 +44,7 @@ export default function Home() {
               <Temperature />
             </Grid>
             <Grid item>
-              <Paper variant="outlined" sx={{ p: 2 }}>
-                <Typography variant="subtitle1" fontWeight={600} gutterBottom>
-                  {t('dashboard.messages')}
-                </Typography>
-                {SAMPLE_MESSAGES.map((m, i) => (
-                  <MessageItem key={i} message={m} />
-                ))}
-              </Paper>
+              <RecentMessages />
             </Grid>
           </Grid>
         </Grid>

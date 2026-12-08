@@ -25,6 +25,9 @@ const sendSchema = z.object({
 
 router.use(authenticate, rateLimiter());
 
+// Dashboard messages (signed-in users only).
+router.use('/messages', require('./messages.route'));
+
 // Enqueue an ad-hoc notification (processed by the in-process worker).
 router.post(
     '/send',

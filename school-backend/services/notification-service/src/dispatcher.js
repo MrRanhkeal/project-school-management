@@ -30,9 +30,53 @@ if (process.env.SMTP_HOST) {
  *   payment-service  -> payment-completed
  * Unknown types fall through to the generic subject/text payload.
  */
+const TERM_LABELS = {
+    term1: 'Term 1',
+    term2: 'Term 2',
+    term3: 'Term 3',
+    semester1: 'Semester 1',
+    semester2: 'Semester 2',
+    full_year: 'Full year',
+};
+
+// "C-1001 — C#" (whatever parts are known).
+function courseName(d) {
+    return [d.courseCode, d.courseTitle].filter(Boolean).join(' — ') || 'a course';
+}
+
+// "2026-2027, Full year" (whatever parts are known).
+function periodName(d) {
+    return [d.academicYear, TERM_LABELS[d.term] || d.term].filter(Boolean).join(', ');
+}
+
+// Event types that have their own template (see renderMessage).
+const KNOWN_TYPES = new Set([
+    'user-registered',
+    'student-enrolled',
+    'course-enrolled',
+    'course-dropped',
+    'attendance-absence',
+    'payment-completed',
+]);
+
 function renderMessage(payload) {
     const d = payload.data || {};
+    const who = d.fullName || (d.studentCode ? `Student ${d.studentCode}` : `Student #${payload.studentId || ''}`);
     switch (payload.type) {
+        case 'course-enrolled': {
+            const period = periodName(d);
+            return {
+                subject: 'Course enrollment confirmed',
+                text: `${who}${d.studentCode && d.fullName ? ` (${d.studentCode})` : ''} joined ${courseName(d)}${period ? ` for ${period}` : ''}.`,
+            };
+        }
+        case 'course-dropped': {
+            const period = periodName(d);
+            return {
+                subject: 'Course enrollment dropped',
+                text: `${who}${d.studentCode && d.fullName ? ` (${d.studentCode})` : ''} dropped ${courseName(d)}${period ? ` (${period})` : ''}.`,
+            };
+        }
         case 'user-registered':
             return {
                 subject: 'Welcome to the school system',
@@ -157,7 +201,13 @@ async function recent(limit = 50, user = null) {
         if (user && !isVisibleTo(record, user)) continue;
         // Older records were stored before id/text/createdAt existed.
         if (!record.createdAt) record.createdAt = record.deliveredAt || null;
-        if (!record.text) record.text = renderMessage(record).text;
+        // Re-render known types so records stored before a template existed
+        // (e.g. raw JSON in `text`) display properly.
+        if (KNOWN_TYPES.has(record.type) || !record.text) {
+            const msg = renderMessage(record);
+            record.subject = msg.subject;
+            record.text = msg.text;
+        }
         if (!record.id) record.id = `${record.type || 'n'}-${record.createdAt || out.length}`;
         out.push(record);
         if (out.length >= limit) break;

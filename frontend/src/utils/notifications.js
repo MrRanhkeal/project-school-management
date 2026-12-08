@@ -21,6 +21,8 @@ export const NOTIF_CATEGORIES = [
 const TYPE_TO_CATEGORY = {
   'payment-completed': 'payment',
   'student-enrolled': 'enrollment',
+  'course-enrolled': 'enrollment',
+  'course-dropped': 'enrollment',
   'enrollment-dropped': 'enrollment',
   'attendance-absence': 'attendance',
   'user-registered': 'account',

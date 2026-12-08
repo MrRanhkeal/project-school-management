@@ -109,6 +109,7 @@ export const ENDPOINTS = {
   notifications: {
     send: '/api/notifications/send',
     recent: '/api/notifications/recent',
+    messages: '/api/notifications/messages',
   },
 
   // Payments (Bakong KHQR)
